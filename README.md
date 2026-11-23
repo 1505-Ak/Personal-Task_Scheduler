@@ -46,6 +46,10 @@ This will start both the frontend (Next.js) and backend (Express) servers concur
 - Frontend: http://localhost:3000
 - Backend API: http://localhost:3001
 
+### Hosted frontend
+
+Set `NEXT_PUBLIC_TASK_API_URL` before building the Next.js frontend to point it at your separately hosted Express API, including the `/api` suffix (for example, `https://tasks.example.com/api`). For local development the frontend defaults to `http://localhost:3001/api`. The Express server uses the hosting provider's `PORT` when set and defaults to `3001`. Keep the API behind private access controls because it currently allows anyone who can reach it to read and modify tasks.
+
 ## 🎯 Usage
 
 ### Adding Tasks

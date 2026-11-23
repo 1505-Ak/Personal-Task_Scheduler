@@ -1,6 +1,7 @@
 import { Task, TaskFormData } from '@/types/task';
 
-const API_BASE_URL = 'http://localhost:3001/api';
+const API_BASE_URL = (process.env.NEXT_PUBLIC_TASK_API_URL?.trim() || 'http://localhost:3001/api')
+  .replace(/\/+$/, '');
 
 export const api = {
   async getTasks(): Promise<Task[]> {
