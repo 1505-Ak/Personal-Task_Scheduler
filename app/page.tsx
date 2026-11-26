@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Task, TaskFormData } from '@/types/task';
 import { api } from '@/lib/api';
+import { isPastDue, parseTaskDueDate } from '@/lib/task-dates';
 import TaskCard from '@/components/TaskCard';
 import TaskForm from '@/components/TaskForm';
 import { Plus, Filter, Search, Calendar, CheckCircle, Clock, AlertCircle } from 'lucide-react';
@@ -140,11 +141,12 @@ export default function Home() {
   });
 
   // Calculate stats
+  const now = new Date();
   const stats = {
     total: tasks.length,
     completed: tasks.filter(t => t.completed).length,
     pending: tasks.filter(t => !t.completed).length,
-    overdue: tasks.filter(t => !t.completed && t.dueDate && new Date(t.dueDate) < new Date()).length
+    overdue: tasks.filter(t => !t.completed && isPastDue(parseTaskDueDate(t.dueDate), now)).length
   };
 
   if (loading) {

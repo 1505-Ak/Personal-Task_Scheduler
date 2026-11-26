@@ -2,6 +2,7 @@
 
 import { Task } from '@/types/task';
 import { format } from 'date-fns';
+import { isPastDue, parseTaskDueDate } from '@/lib/task-dates';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, Flag, Trash2, Edit, Check, X } from 'lucide-react';
 
@@ -37,7 +38,8 @@ const priorityConfig = {
 };
 
 export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardProps) {
-  const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && !task.completed;
+  const dueDate = parseTaskDueDate(task.dueDate);
+  const isOverdue = !task.completed && isPastDue(dueDate);
   const config = priorityConfig[task.priority];
 
   return (
@@ -176,7 +178,7 @@ export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardP
             </motion.span>
           )}
 
-          {task.dueDate && (
+          {dueDate && (
             <motion.div
               className={`flex items-center gap-2 px-3 py-1 rounded-full ${
                 isOverdue
@@ -186,7 +188,7 @@ export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardP
               whileHover={{ scale: 1.05 }}
             >
               <Calendar className="w-3 h-3" />
-              <span>{format(new Date(task.dueDate), 'MMM dd')}</span>
+              <span>{format(dueDate, 'MMM dd')}</span>
               {isOverdue && <Clock className="w-3 h-3 text-red-400" />}
             </motion.div>
           )}
