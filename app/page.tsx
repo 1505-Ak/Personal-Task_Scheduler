@@ -11,6 +11,7 @@ import { Plus, Filter, Search, Calendar, CheckCircle, Clock, AlertCircle } from 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>();
@@ -26,11 +27,12 @@ export default function Home() {
   const loadTasks = async () => {
     try {
       setLoading(true);
+      setLoadFailed(false);
       const fetchedTasks = await api.getTasks();
       setTasks(fetchedTasks);
       setError(null);
     } catch (err) {
-      setError('Failed to load tasks. Please make sure the server is running.');
+      setLoadFailed(true);
       console.error('Error loading tasks:', err);
     } finally {
       setLoading(false);
@@ -149,13 +151,31 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div role="status" aria-label="Loading tasks" className="min-h-screen flex items-center justify-center">
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           className="spinner-3d"
         />
       </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <main className="min-h-screen flex items-center justify-center p-4">
+        <div className="glass-card rounded-xl p-8 text-center text-white">
+          <h1 className="text-2xl font-semibold">Personal Task Scheduler</h1>
+          <p role="alert" className="mt-4 text-red-300">Tasks could not be loaded.</p>
+          <button
+            type="button"
+            onClick={loadTasks}
+            className="mt-4 rounded-lg bg-blue-600 px-4 py-2 font-medium hover:bg-blue-700"
+          >
+            Retry loading tasks
+          </button>
+        </div>
+      </main>
     );
   }
 
