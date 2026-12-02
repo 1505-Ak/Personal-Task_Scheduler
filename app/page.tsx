@@ -37,45 +37,6 @@ export default function Home() {
     }
   };
 
-  const handleCreateTask = async (taskData: TaskFormData) => {
-    try {
-      const newTask = await api.createTask(taskData);
-      setTasks(prev => [newTask, ...prev]);
-      setIsFormOpen(false);
-      setError(null);
-    } catch (err) {
-      setError('Failed to create task');
-      console.error('Error creating task:', err);
-    }
-  };
-
-  const handleUpdateTask = async (taskData: TaskFormData) => {
-    console.log('handleUpdateTask called with:', taskData);
-    console.log('editingTask:', editingTask);
-    
-    if (!editingTask) {
-      console.error('No editingTask found!');
-      return;
-    }
-    
-    try {
-      console.log('Updating task with ID:', editingTask.id);
-      const updatedTask = await api.updateTask(editingTask.id, taskData);
-      console.log('Updated task received:', updatedTask);
-      
-      setTasks(prev => prev.map(task => 
-        task.id === editingTask.id ? updatedTask : task
-      ));
-      setEditingTask(undefined);
-      setIsFormOpen(false);
-      setError(null);
-      console.log('Task updated successfully');
-    } catch (err) {
-      setError('Failed to update task');
-      console.error('Error updating task:', err);
-    }
-  };
-
   const handleToggleTask = async (id: string) => {
     try {
       const task = tasks.find(t => t.id === id);
@@ -111,12 +72,18 @@ export default function Home() {
     setIsFormOpen(true);
   };
 
-  const handleFormSubmit = (taskData: TaskFormData) => {
+  const handleFormSubmit = async (taskData: TaskFormData) => {
     if (editingTask) {
-      handleUpdateTask(taskData);
+      const updatedTask = await api.updateTask(editingTask.id, taskData);
+      setTasks(prev => prev.map(task => task.id === updatedTask.id ? updatedTask : task));
     } else {
-      handleCreateTask(taskData);
+      const newTask = await api.createTask(taskData);
+      setTasks(prev => [newTask, ...prev]);
     }
+
+    setEditingTask(undefined);
+    setIsFormOpen(false);
+    setError(null);
   };
 
   const handleFormCancel = () => {

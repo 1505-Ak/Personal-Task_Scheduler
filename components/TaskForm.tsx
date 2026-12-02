@@ -7,7 +7,7 @@ import { X, Save, Plus, Sparkles, Calendar, Flag, Tag } from 'lucide-react';
 
 interface TaskFormProps {
   task?: Task;
-  onSubmit: (data: TaskFormData) => void;
+  onSubmit: (data: TaskFormData) => Promise<void>;
   onCancel: () => void;
   isOpen: boolean;
 }
@@ -23,7 +23,13 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
 
   const [errors, setErrors] = useState<Partial<TaskFormData>>({});
 
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+
   useEffect(() => {
+    if (!isOpen) return;
+    setErrors({});
+    setSaveFailed(false);
     if (task) {
       setFormData({
         title: task.title,
@@ -41,7 +47,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
         category: 'general',
       });
     }
-  }, [task]);
+  }, [isOpen, task]);
 
   const validateForm = (): boolean => {
     const newErrors: Partial<TaskFormData> = {};
@@ -58,16 +64,18 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Form submitted with data:', formData);
-    console.log('Is editing task?', !!task);
-    
-    if (validateForm()) {
-      console.log('Form validation passed, calling onSubmit');
-      onSubmit(formData);
-    } else {
-      console.log('Form validation failed');
+    if (saving || !validateForm()) return;
+
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      await onSubmit(formData);
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -86,7 +94,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50"
-          onClick={onCancel}
+          onClick={saving ? undefined : onCancel}
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.8, y: 50 }}
@@ -135,6 +143,8 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
               </div>
               <motion.button
                 onClick={onCancel}
+                disabled={saving}
+                aria-label="Close task form"
                 className="w-10 h-10 bg-slate-700/50 hover:bg-slate-600/50 text-slate-400 hover:text-white rounded-2xl flex items-center justify-center transition-all duration-300"
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
@@ -155,6 +165,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
                   Title *
                 </label>
                 <input
+                  disabled={saving}
                   type="text"
                   value={formData.title}
                   onChange={(e) => handleChange('title', e.target.value)}
@@ -187,6 +198,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
                   Description
                 </label>
                 <textarea
+                  disabled={saving}
                   value={formData.description}
                   onChange={(e) => handleChange('description', e.target.value)}
                   rows={3}
@@ -207,6 +219,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
                     Priority
                   </label>
                   <select
+                    disabled={saving}
                     value={formData.priority}
                     onChange={(e) => handleChange('priority', e.target.value as 'low' | 'medium' | 'high')}
                     className="w-full px-4 py-4 glass-card text-white border border-slate-600/30 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-300 text-lg bg-transparent"
@@ -227,6 +240,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
                     Due Date
                   </label>
                   <input
+                    disabled={saving}
                     type="date"
                     value={formData.dueDate}
                     onChange={(e) => handleChange('dueDate', e.target.value)}
@@ -246,6 +260,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
                   Category *
                 </label>
                 <input
+                  disabled={saving}
                   type="text"
                   value={formData.category}
                   onChange={(e) => handleChange('category', e.target.value)}
@@ -268,6 +283,12 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
                 </AnimatePresence>
               </motion.div>
 
+              {saveFailed && (
+                <p role="alert" className="rounded-lg border border-red-400/30 p-3 text-red-300">
+                  Your task could not be saved. You can try again.
+                </p>
+              )}
+
               {/* Action Buttons */}
               <motion.div
                 className="flex space-x-4 pt-6"
@@ -277,6 +298,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
               >
                 <motion.button
                   type="button"
+                  disabled={saving}
                   onClick={onCancel}
                   className="flex-1 px-6 py-4 glass-card border border-slate-600/30 text-slate-300 hover:text-white rounded-2xl font-semibold transition-all duration-300 text-lg"
                   whileHover={{ scale: 1.02, y: -2 }}
@@ -286,12 +308,13 @@ export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormP
                 </motion.button>
                                  <motion.button
                    type="submit"
+                   disabled={saving}
                    className="flex-1 btn-3d px-6 py-4 text-white rounded-2xl font-bold transition-all duration-300 flex items-center justify-center space-x-2 text-lg shadow-2xl relative z-10"
                    whileHover={{ scale: 1.02, y: -2 }}
                    whileTap={{ scale: 0.98 }}
                  >
                    {task ? <Save className="w-5 h-5 relative z-10" /> : <Plus className="w-5 h-5 relative z-10" />}
-                   <span className="relative z-10">{task ? 'Update Task' : 'Create Task'}</span>
+                   <span className="relative z-10">{saving ? 'Saving…' : task ? 'Update Task' : 'Create Task'}</span>
                  </motion.button>
               </motion.div>
             </form>
