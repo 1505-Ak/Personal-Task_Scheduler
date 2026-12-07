@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -11,24 +12,28 @@ const TASKS_FILE = path.join(__dirname, 'tasks.json');
 app.use(cors());
 app.use(express.json());
 
-// Initialize tasks file if it doesn't exist
-if (!fs.existsSync(TASKS_FILE)) {
-  fs.writeFileSync(TASKS_FILE, JSON.stringify([]));
+// Initialize a new store without replacing an existing file.
+try {
+  fs.writeFileSync(TASKS_FILE, '[]', { flag: 'wx' });
+} catch (error) {
+  if (error.code !== 'EEXIST') throw error;
 }
 
-// Helper function to read tasks
 const readTasks = () => {
-  try {
-    const data = fs.readFileSync(TASKS_FILE, 'utf8');
-    return JSON.parse(data);
-  } catch (error) {
-    return [];
-  }
+  const tasks = JSON.parse(fs.readFileSync(TASKS_FILE, 'utf8'));
+  if (!Array.isArray(tasks)) throw new Error('Task store must contain an array');
+  return tasks;
 };
 
-// Helper function to write tasks
 const writeTasks = (tasks) => {
-  fs.writeFileSync(TASKS_FILE, JSON.stringify(tasks, null, 2));
+  // Write beside the store so the rename can replace it atomically.
+  const temporaryFile = `${TASKS_FILE}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(temporaryFile, JSON.stringify(tasks, null, 2), { flag: 'wx' });
+    fs.renameSync(temporaryFile, TASKS_FILE);
+  } finally {
+    fs.rmSync(temporaryFile, { force: true });
+  }
 };
 
 // Get all tasks
