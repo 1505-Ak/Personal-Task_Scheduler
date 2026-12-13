@@ -50,6 +50,10 @@ This will start both the frontend (Next.js) and backend (Express) servers concur
 
 Set `NEXT_PUBLIC_TASK_API_URL` before building the Next.js frontend to point it at your separately hosted Express API, including the `/api` suffix (for example, `https://tasks.example.com/api`). For local development the frontend defaults to `http://localhost:3001/api`. The Express server uses the hosting provider's `PORT` when set and defaults to `3001`. Keep the API behind private access controls because it currently allows anyone who can reach it to read and modify tasks.
 
+### Persistent task storage
+
+Set the backend's `TASKS_FILE` to an absolute path on a persistent volume, such as `/data/tasks.json`. The parent directory must already exist and be writable by the server. The server creates an empty file if the path is new. To carry over existing tasks, copy the previous JSON file to that path before starting the server. Without this setting, the server uses `server/tasks.json`. Use one backend instance per task file.
+
 ## 🎯 Usage
 
 ### Adding Tasks

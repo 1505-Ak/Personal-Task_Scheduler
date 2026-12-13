@@ -6,7 +6,10 @@ const { randomUUID } = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-const TASKS_FILE = path.join(__dirname, 'tasks.json');
+const configuredTasksFile = process.env.TASKS_FILE?.trim();
+const TASKS_FILE = configuredTasksFile
+  ? path.resolve(configuredTasksFile)
+  : path.join(__dirname, 'tasks.json');
 
 // Middleware
 app.use(cors());
