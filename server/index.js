@@ -51,7 +51,7 @@ app.post('/api/tasks', (req, res) => {
   const tasks = readTasks();
   
   const newTask = {
-    id: Date.now().toString(),
+    id: randomUUID(),
     title,
     description: description || '',
     priority: priority || 'medium',
