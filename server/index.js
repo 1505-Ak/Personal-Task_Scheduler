@@ -39,6 +39,24 @@ const writeTasks = (tasks) => {
   }
 };
 
+function taskFields(body, creating = false) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+
+  const { title, description, priority, dueDate, category, completed } = body;
+  if (
+    ((creating || title !== undefined) && (typeof title !== 'string' || !title.trim())) ||
+    (description !== undefined && typeof description !== 'string') ||
+    (priority !== undefined && !['low', 'medium', 'high'].includes(priority)) ||
+    (dueDate != null && typeof dueDate !== 'string') ||
+    (category !== undefined && typeof category !== 'string') ||
+    (completed !== undefined && typeof completed !== 'boolean')
+  ) return null;
+
+  return Object.fromEntries(Object.entries({
+    title: title?.trim(), description, priority, dueDate, category, completed
+  }).filter(([, value]) => value !== undefined));
+}
+
 // Get all tasks
 app.get('/api/tasks', (req, res) => {
   const tasks = readTasks();
@@ -47,7 +65,9 @@ app.get('/api/tasks', (req, res) => {
 
 // Create a new task
 app.post('/api/tasks', (req, res) => {
-  const { title, description, priority, dueDate, category } = req.body;
+  const fields = taskFields(req.body, true);
+  if (!fields) return res.status(400).json({ error: 'Invalid task fields' });
+  const { title, description, priority, dueDate, category } = fields;
   const tasks = readTasks();
   
   const newTask = {
@@ -77,9 +97,12 @@ app.put('/api/tasks/:id', (req, res) => {
     return res.status(404).json({ error: 'Task not found' });
   }
   
+  const fields = taskFields(req.body);
+  if (!fields) return res.status(400).json({ error: 'Invalid task fields' });
+
   tasks[taskIndex] = {
     ...tasks[taskIndex],
-    ...req.body,
+    ...fields,
     updatedAt: new Date().toISOString()
   };
   
