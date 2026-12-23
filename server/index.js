@@ -39,6 +39,17 @@ const writeTasks = (tasks) => {
   }
 };
 
+function isValidDueDate(value) {
+  if (value == null || value === '') return true;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) return false;
+
+  const day = value.slice(0, 10);
+  const midnight = new Date(day);
+  return Number.isFinite(Date.parse(value)) &&
+    Number.isFinite(midnight.getTime()) &&
+    midnight.toISOString().slice(0, 10) === day;
+}
+
 function taskFields(body, creating = false) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
 
@@ -47,13 +58,13 @@ function taskFields(body, creating = false) {
     ((creating || title !== undefined) && (typeof title !== 'string' || !title.trim())) ||
     (description !== undefined && typeof description !== 'string') ||
     (priority !== undefined && !['low', 'medium', 'high'].includes(priority)) ||
-    (dueDate != null && typeof dueDate !== 'string') ||
+    !isValidDueDate(dueDate) ||
     (category !== undefined && typeof category !== 'string') ||
     (completed !== undefined && typeof completed !== 'boolean')
   ) return null;
 
   return Object.fromEntries(Object.entries({
-    title: title?.trim(), description, priority, dueDate, category, completed
+    title: title?.trim(), description, priority, dueDate: dueDate === '' ? null : dueDate, category, completed
   }).filter(([, value]) => value !== undefined));
 }
 
