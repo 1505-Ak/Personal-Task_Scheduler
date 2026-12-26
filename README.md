@@ -54,6 +54,8 @@ Set `NEXT_PUBLIC_TASK_API_URL` before building the Next.js frontend to point it 
 
 Set the backend's `TASKS_FILE` to an absolute path on a persistent volume, such as `/data/tasks.json`. The parent directory must already exist and be writable by the server. The server creates an empty file if the path is new. To carry over existing tasks, copy the previous JSON file to that path before starting the server. Without this setting, the server uses `server/tasks.json`. Use one backend instance per task file.
 
+For a hosting readiness check, use `GET /api/health`. It returns HTTP 200 when the task store can be read and HTTP 503 when it is unavailable.
+
 ## 🎯 Usage
 
 ### Adding Tasks

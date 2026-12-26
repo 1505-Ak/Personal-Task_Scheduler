@@ -68,6 +68,17 @@ function taskFields(body, creating = false) {
   }).filter(([, value]) => value !== undefined));
 }
 
+// Hosting readiness check. Return only the status, never task data.
+app.get('/api/health', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    readTasks();
+    res.json({ status: 'ok' });
+  } catch {
+    res.status(503).json({ status: 'unavailable' });
+  }
+});
+
 // Get all tasks
 app.get('/api/tasks', (req, res) => {
   const tasks = readTasks();
