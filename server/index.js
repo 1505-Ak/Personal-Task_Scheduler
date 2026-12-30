@@ -163,6 +163,23 @@ app.patch('/api/tasks/:id/toggle', (req, res) => {
   res.json(tasks[taskIndex]);
 });
 
+app.use((error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  if (error.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Request body must be valid JSON' });
+  }
+  if (error.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body is too large' });
+  }
+  if (error.status >= 400 && error.status < 500) {
+    return res.status(error.status).json({ error: 'Invalid request' });
+  }
+
+  console.error('Task API request failed:', error);
+  return res.status(500).json({ error: 'Task request could not be completed' });
+});
+
 app.listen(PORT, () => {
   console.log(`🚀 Task Scheduler API running on http://localhost:${PORT}`);
 }); 
