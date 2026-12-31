@@ -5,14 +5,16 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const production = process.argv.includes('--production');
+if (production) process.env.NODE_ENV = 'production';
+const PORT = Number(process.env.PORT || (production ? 3000 : 3001));
 const configuredTasksFile = process.env.TASKS_FILE?.trim();
 const TASKS_FILE = configuredTasksFile
   ? path.resolve(configuredTasksFile)
   : path.join(__dirname, 'tasks.json');
 
 // Middleware
-app.use(cors());
+if (!production) app.use(cors());
 app.use(express.json());
 
 // Initialize a new store without replacing an existing file.
@@ -180,6 +182,23 @@ app.use((error, _req, res, next) => {
   return res.status(500).json({ error: 'Task request could not be completed' });
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 Task Scheduler API running on http://localhost:${PORT}`);
-}); 
+async function start() {
+  const hostname = process.env.HOST || '127.0.0.1';
+  if (production) {
+    const next = require('next')({ dev: false, hostname, port: PORT });
+    await next.prepare();
+    const handle = next.getRequestHandler();
+    app.use((req, res, nextMiddleware) => {
+      handle(req, res).catch(nextMiddleware);
+    });
+  }
+
+  app.listen(PORT, hostname, () => {
+    console.log(`Task Scheduler listening on http://${hostname}:${PORT}`);
+  });
+}
+
+start().catch((error) => {
+  console.error('Could not start Task Scheduler:', error);
+  process.exitCode = 1;
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Task, TaskFormData } from '@/types/task';
 import { api } from '@/lib/api';
@@ -20,24 +20,33 @@ export default function Home() {
   const [filterPriority, setFilterPriority] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
 
-  // Load tasks on component mount
-  useEffect(() => {
-    loadTasks();
+  const loadTasks = useCallback((isActive: () => boolean = () => true) => {
+    api.getTasks().then(
+      (fetchedTasks) => {
+        if (!isActive()) return;
+        setTasks(fetchedTasks);
+        setLoadFailed(false);
+        setError(null);
+        setLoading(false);
+      },
+      (error) => {
+        if (!isActive()) return;
+        console.error('Error loading tasks:', error);
+        setLoadFailed(true);
+        setLoading(false);
+      },
+    );
   }, []);
 
-  const loadTasks = async () => {
-    try {
-      setLoading(true);
-      setLoadFailed(false);
-      const fetchedTasks = await api.getTasks();
-      setTasks(fetchedTasks);
-      setError(null);
-    } catch (err) {
-      setLoadFailed(true);
-      console.error('Error loading tasks:', err);
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    let active = true;
+    loadTasks(() => active);
+    return () => { active = false; };
+  }, [loadTasks]);
+
+  const retryLoadingTasks = () => {
+    setLoading(true);
+    loadTasks();
   };
 
   const handleToggleTask = async (id: string) => {
@@ -138,7 +147,7 @@ export default function Home() {
           <p role="alert" className="mt-4 text-red-300">Tasks could not be loaded.</p>
           <button
             type="button"
-            onClick={loadTasks}
+            onClick={retryLoadingTasks}
             className="mt-4 rounded-lg bg-blue-600 px-4 py-2 font-medium hover:bg-blue-700"
           >
             Retry loading tasks
@@ -418,12 +427,12 @@ export default function Home() {
         )}
 
         {/* Task Form Modal */}
-        <TaskForm
+        {isFormOpen && <TaskForm
           task={editingTask}
           onSubmit={handleFormSubmit}
           onCancel={handleFormCancel}
-          isOpen={isFormOpen}
-        />
+          isOpen
+        />}
       </div>
     </div>
   );

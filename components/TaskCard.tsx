@@ -62,7 +62,7 @@ export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardP
     >
       {/* Animated background gradient */}
       <motion.div
-        className={`absolute inset-0 bg-gradient-to-br ${config.color} opacity-5 group-hover:opacity-10 transition-opacity duration-300`}
+        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${config.color} opacity-5 group-hover:opacity-10 transition-opacity duration-300`}
         animate={{
           backgroundPosition: ['0% 0%', '100% 100%', '0% 0%'],
         }}
@@ -91,7 +91,7 @@ export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardP
           console.log('Toggling task completion:', task.id, 'currently completed:', task.completed);
           onToggle(task.id);
         }}
-        className={`w-10 h-10 rounded-full border-2 flex items-center justify-center mb-4 transition-all duration-300 group/toggle ${
+        className={`relative z-10 w-10 h-10 rounded-full border-2 flex items-center justify-center mb-4 transition-all duration-300 group/toggle ${
           task.completed
             ? 'bg-gradient-to-r from-green-500 to-emerald-600 border-green-500 shadow-lg shadow-green-500/25'
             : 'border-slate-400 hover:border-green-400 hover:bg-green-500/10 hover:shadow-lg hover:shadow-green-400/25'

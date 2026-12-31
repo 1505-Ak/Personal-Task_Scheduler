@@ -17,7 +17,7 @@ A beautiful, modern task scheduler built with Next.js, TypeScript, and Tailwind 
 
 ## 🚀 Tech Stack
 
-- **Frontend**: Next.js 14, TypeScript, Tailwind CSS
+- **Frontend**: Next.js, TypeScript, Tailwind CSS
 - **Animations**: Framer Motion
 - **Icons**: Lucide React
 - **Backend**: Node.js, Express.js
@@ -46,9 +46,21 @@ This will start both the frontend (Next.js) and backend (Express) servers concur
 - Frontend: http://localhost:3000
 - Backend API: http://localhost:3001
 
-### Hosted frontend
+### Run the production build
 
-Set `NEXT_PUBLIC_TASK_API_URL` before building the Next.js frontend to point it at your separately hosted Express API, including the `/api` suffix (for example, `https://tasks.example.com/api`). For local development the frontend defaults to `http://localhost:3001/api`. The Express server uses the hosting provider's `PORT` when set and defaults to `3001`. Keep the API behind private access controls because it currently allows anyone who can reach it to read and modify tasks.
+Use Node.js 22 and run:
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open http://127.0.0.1:3000. One server handles both the web app and task API.
+Set `PORT` to change the listening port. The server binds to localhost by default.
+For private hosting, set `HOST` as required by your platform and put the service behind authenticated access. The app is designed for one user and has no built-in sign-in.
+
+For an existing split deployment, `NEXT_PUBLIC_TASK_API_URL` can still point a frontend build at a separate API, including its `/api` suffix.
 
 ### Persistent task storage
 

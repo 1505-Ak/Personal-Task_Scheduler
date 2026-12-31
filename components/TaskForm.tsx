@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Task, TaskFormData } from '@/types/task';
 import { X, Save, Plus, Sparkles, Calendar, Flag, Tag } from 'lucide-react';
@@ -13,41 +13,16 @@ interface TaskFormProps {
 }
 
 export default function TaskForm({ task, onSubmit, onCancel, isOpen }: TaskFormProps) {
-  const [formData, setFormData] = useState<TaskFormData>({
-    title: '',
-    description: '',
-    priority: 'medium',
-    dueDate: '',
-    category: 'general',
-  });
-
+  const [formData, setFormData] = useState<TaskFormData>(() => ({
+    title: task?.title ?? '',
+    description: task?.description ?? '',
+    priority: task?.priority ?? 'medium',
+    dueDate: task?.dueDate?.split('T')[0] ?? '',
+    category: task?.category ?? 'general',
+  }));
   const [errors, setErrors] = useState<Partial<TaskFormData>>({});
-
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setErrors({});
-    setSaveFailed(false);
-    if (task) {
-      setFormData({
-        title: task.title,
-        description: task.description,
-        priority: task.priority,
-        dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
-        category: task.category,
-      });
-    } else {
-      setFormData({
-        title: '',
-        description: '',
-        priority: 'medium',
-        dueDate: '',
-        category: 'general',
-      });
-    }
-  }, [isOpen, task]);
 
   const validateForm = (): boolean => {
     const newErrors: Partial<TaskFormData> = {};

@@ -24,11 +24,11 @@ export default function RootLayout({
               key={i}
               className="particle"
               style={{
-                left: `${Math.random() * 100}%`,
-                width: `${Math.random() * 4 + 2}px`,
-                height: `${Math.random() * 4 + 2}px`,
-                animationDelay: `${Math.random() * 20}s`,
-                animationDuration: `${Math.random() * 10 + 15}s`,
+                left: `${(i * 37) % 100}%`,
+                width: `${(i * 7) % 4 + 2}px`,
+                height: `${(i * 7) % 4 + 2}px`,
+                animationDelay: `${(i * 13) % 20}s`,
+                animationDuration: `${(i * 3) % 10 + 15}s`,
               }}
             />
           ))}
