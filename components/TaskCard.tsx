@@ -2,6 +2,7 @@
 
 import { Task } from '@/types/task';
 import { format } from 'date-fns';
+import { isPastDue, parseTaskDueDate } from '@/lib/task-dates';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, Flag, Trash2, Edit, Check, X } from 'lucide-react';
 
@@ -37,7 +38,8 @@ const priorityConfig = {
 };
 
 export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardProps) {
-  const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && !task.completed;
+  const dueDate = parseTaskDueDate(task.dueDate);
+  const isOverdue = !task.completed && isPastDue(dueDate);
   const config = priorityConfig[task.priority];
 
   return (
@@ -60,7 +62,7 @@ export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardP
     >
       {/* Animated background gradient */}
       <motion.div
-        className={`absolute inset-0 bg-gradient-to-br ${config.color} opacity-5 group-hover:opacity-10 transition-opacity duration-300`}
+        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${config.color} opacity-5 group-hover:opacity-10 transition-opacity duration-300`}
         animate={{
           backgroundPosition: ['0% 0%', '100% 100%', '0% 0%'],
         }}
@@ -89,7 +91,7 @@ export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardP
           console.log('Toggling task completion:', task.id, 'currently completed:', task.completed);
           onToggle(task.id);
         }}
-        className={`w-10 h-10 rounded-full border-2 flex items-center justify-center mb-4 transition-all duration-300 group/toggle ${
+        className={`relative z-10 w-10 h-10 rounded-full border-2 flex items-center justify-center mb-4 transition-all duration-300 group/toggle ${
           task.completed
             ? 'bg-gradient-to-r from-green-500 to-emerald-600 border-green-500 shadow-lg shadow-green-500/25'
             : 'border-slate-400 hover:border-green-400 hover:bg-green-500/10 hover:shadow-lg hover:shadow-green-400/25'
@@ -176,7 +178,7 @@ export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardP
             </motion.span>
           )}
 
-          {task.dueDate && (
+          {dueDate && (
             <motion.div
               className={`flex items-center gap-2 px-3 py-1 rounded-full ${
                 isOverdue
@@ -186,7 +188,7 @@ export default function TaskCard({ task, onToggle, onDelete, onEdit }: TaskCardP
               whileHover={{ scale: 1.05 }}
             >
               <Calendar className="w-3 h-3" />
-              <span>{format(new Date(task.dueDate), 'MMM dd')}</span>
+              <span>{format(dueDate, 'MMM dd')}</span>
               {isOverdue && <Clock className="w-3 h-3 text-red-400" />}
             </motion.div>
           )}

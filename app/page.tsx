@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Task, TaskFormData } from '@/types/task';
 import { api } from '@/lib/api';
+import { isPastDue, parseTaskDueDate } from '@/lib/task-dates';
 import TaskCard from '@/components/TaskCard';
 import TaskForm from '@/components/TaskForm';
 import { Plus, Filter, Search, Calendar, CheckCircle, Clock, AlertCircle } from 'lucide-react';
@@ -11,6 +12,7 @@ import { Plus, Filter, Search, Calendar, CheckCircle, Clock, AlertCircle } from 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>();
@@ -18,62 +20,33 @@ export default function Home() {
   const [filterPriority, setFilterPriority] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
 
-  // Load tasks on component mount
-  useEffect(() => {
-    loadTasks();
+  const loadTasks = useCallback((isActive: () => boolean = () => true) => {
+    api.getTasks().then(
+      (fetchedTasks) => {
+        if (!isActive()) return;
+        setTasks(fetchedTasks);
+        setLoadFailed(false);
+        setError(null);
+        setLoading(false);
+      },
+      (error) => {
+        if (!isActive()) return;
+        console.error('Error loading tasks:', error);
+        setLoadFailed(true);
+        setLoading(false);
+      },
+    );
   }, []);
 
-  const loadTasks = async () => {
-    try {
-      setLoading(true);
-      const fetchedTasks = await api.getTasks();
-      setTasks(fetchedTasks);
-      setError(null);
-    } catch (err) {
-      setError('Failed to load tasks. Please make sure the server is running.');
-      console.error('Error loading tasks:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    let active = true;
+    loadTasks(() => active);
+    return () => { active = false; };
+  }, [loadTasks]);
 
-  const handleCreateTask = async (taskData: TaskFormData) => {
-    try {
-      const newTask = await api.createTask(taskData);
-      setTasks(prev => [newTask, ...prev]);
-      setIsFormOpen(false);
-      setError(null);
-    } catch (err) {
-      setError('Failed to create task');
-      console.error('Error creating task:', err);
-    }
-  };
-
-  const handleUpdateTask = async (taskData: TaskFormData) => {
-    console.log('handleUpdateTask called with:', taskData);
-    console.log('editingTask:', editingTask);
-    
-    if (!editingTask) {
-      console.error('No editingTask found!');
-      return;
-    }
-    
-    try {
-      console.log('Updating task with ID:', editingTask.id);
-      const updatedTask = await api.updateTask(editingTask.id, taskData);
-      console.log('Updated task received:', updatedTask);
-      
-      setTasks(prev => prev.map(task => 
-        task.id === editingTask.id ? updatedTask : task
-      ));
-      setEditingTask(undefined);
-      setIsFormOpen(false);
-      setError(null);
-      console.log('Task updated successfully');
-    } catch (err) {
-      setError('Failed to update task');
-      console.error('Error updating task:', err);
-    }
+  const retryLoadingTasks = () => {
+    setLoading(true);
+    loadTasks();
   };
 
   const handleToggleTask = async (id: string) => {
@@ -111,12 +84,18 @@ export default function Home() {
     setIsFormOpen(true);
   };
 
-  const handleFormSubmit = (taskData: TaskFormData) => {
+  const handleFormSubmit = async (taskData: TaskFormData) => {
     if (editingTask) {
-      handleUpdateTask(taskData);
+      const updatedTask = await api.updateTask(editingTask.id, taskData);
+      setTasks(prev => prev.map(task => task.id === updatedTask.id ? updatedTask : task));
     } else {
-      handleCreateTask(taskData);
+      const newTask = await api.createTask(taskData);
+      setTasks(prev => [newTask, ...prev]);
     }
+
+    setEditingTask(undefined);
+    setIsFormOpen(false);
+    setError(null);
   };
 
   const handleFormCancel = () => {
@@ -140,22 +119,41 @@ export default function Home() {
   });
 
   // Calculate stats
+  const now = new Date();
   const stats = {
     total: tasks.length,
     completed: tasks.filter(t => t.completed).length,
     pending: tasks.filter(t => !t.completed).length,
-    overdue: tasks.filter(t => !t.completed && t.dueDate && new Date(t.dueDate) < new Date()).length
+    overdue: tasks.filter(t => !t.completed && isPastDue(parseTaskDueDate(t.dueDate), now)).length
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div role="status" aria-label="Loading tasks" className="min-h-screen flex items-center justify-center">
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           className="spinner-3d"
         />
       </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <main className="min-h-screen flex items-center justify-center p-4">
+        <div className="glass-card rounded-xl p-8 text-center text-white">
+          <h1 className="text-2xl font-semibold">Personal Task Scheduler</h1>
+          <p role="alert" className="mt-4 text-red-300">Tasks could not be loaded.</p>
+          <button
+            type="button"
+            onClick={retryLoadingTasks}
+            className="mt-4 rounded-lg bg-blue-600 px-4 py-2 font-medium hover:bg-blue-700"
+          >
+            Retry loading tasks
+          </button>
+        </div>
+      </main>
     );
   }
 
@@ -429,12 +427,12 @@ export default function Home() {
         )}
 
         {/* Task Form Modal */}
-        <TaskForm
+        {isFormOpen && <TaskForm
           task={editingTask}
           onSubmit={handleFormSubmit}
           onCancel={handleFormCancel}
-          isOpen={isFormOpen}
-        />
+          isOpen
+        />}
       </div>
     </div>
   );
